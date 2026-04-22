@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#07090f"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="HiFiVe"/>
+<meta name="description" content="Real-time multilingual voice chat. Speak any language — everyone understands."/>
+<link rel="manifest" id="pwa-manifest"/>
+<title>HiFiVe</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+/* ─────────────────────────────────────────────
+   DESIGN TOKENS
+───────────────────────────────────────────── */
+:root{
+  --bg:#07090f; --bg2:#0d1220; --bg3:#131926; --bg4:#1a2235;
+  --border:rgba(99,210,255,.1); --border2:rgba(99,210,255,.22);
+  --accent:#3dd6f5; --accent2:#7b6ff5; --green:#2effa0;
+  --red:#ff5f6d; --amber:#f5a623; --pink:#f56dbd;
+  --text:#e8f4ff; --muted:#5a7fa0;
+  --sidebar-w:240px; --topbar-h:56px; --bottomnav-h:58px;
+  --stage-bg:linear-gradient(160deg,#0e1628 0%,#121c34 60%,#0a1020 100%);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Syne',sans-serif;background:var(--bg);color:var(--text)}
+button{font-family:'Syne',sans-serif;cursor:pointer}
+select{font-family:'Syne',sans-serif}
+input{font-family:'Syne',sans-serif}
+
+/* ─── SCROLLBARS ─── */
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:rgba(61,214,245,.18);border-radius:2px}
+
+/* ─── TOPBAR ─── */
+.topbar{
+  position:fixed;top:0;left:0;right:0;height:var(--topbar-h);z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 1rem;
+  background:rgba(7,9,15,.9);border-bottom:1px solid var(--border);
+  backdrop-filter:blur(16px);
+}
+.logo{
+  font-size:1.2rem;font-weight:800;letter-spacing:-.02em;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  white-space:nowrap;
+}
+.topbar-center{display:flex;align-items:center;gap:.6rem;flex:1;justify-content:center;max-width:340px;margin:0 auto}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.conn-label{font-size:.7rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.topbar-right{display:flex;align-items:center;gap:.5rem}
+.lang-sel{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  color:var(--accent);font-size:.78rem;padding:.3rem .55rem;outline:none;
+}
+.icon-btn{
+  width:34px;height:34px;border-radius:9px;border:1px solid var(--border);
+  background:none;color:var(--muted);font-size:.9rem;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;
+}
+.icon-btn:hover,.icon-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(61,214,245,.08)}
+.hamburger{display:none}
+
+/* ─── APP SHELL ─── */
+.app{
+  display:grid;
+  grid-template-columns:var(--sidebar-w) 1fr;
+  grid-template-rows:var(--topbar-h) 1fr;
+  height:100vh;
+  padding-top:var(--topbar-h);
+}
+
+/* ─── SIDEBAR ─── */
+.sidebar{
+  grid-row:2;grid-column:1;
+  background:var(--bg2);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+  transition:transform .3s cubic-bezier(.4,0,.2,1);
+}
+.sidebar-scroll{flex:1;overflow-y:auto;padding:.5rem .6rem}
+.sec-title{
+  font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--muted);padding:.7rem .5rem .4rem;
+}
+/* room items */
+.room-item{
+  display:flex;align-items:center;gap:.6rem;
+  padding:.55rem .7rem;border-radius:10px;cursor:pointer;
+  margin-bottom:2px;transition:background .18s;position:relative;
+}
+.room-item:hover{background:rgba(99,210,255,.05)}
+.room-item.active{background:rgba(61,214,245,.1);border:1px solid rgba(61,214,245,.18)}
+.room-icon{
+  width:32px;height:32px;border-radius:8px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:.95rem;
+}
+.room-meta{flex:1;min-width:0}
+.room-name{font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-sub{font-size:.67rem;color:var(--muted);margin-top:1px}
+.room-badge{font-size:.62rem;background:var(--accent);color:#000;border-radius:100px;padding:.1rem .42rem;font-weight:700;flex-shrink:0}
+.stage-tag{font-size:.58rem;padding:.08rem .4rem;border-radius:4px;background:rgba(245,166,35,.15);color:var(--amber);border:1px solid rgba(245,166,35,.25);margin-top:2px;display:inline-block}
+.divider{height:1px;background:var(--border);margin:.5rem .5rem}
+/* request room btn */
+.req-btn{
+  margin:.4rem .6rem .3rem;padding:.6rem;
+  border-radius:10px;border:1px dashed rgba(61,214,245,.2);
+  background:none;color:var(--muted);font-size:.78rem;
+  width:calc(100% - 1.2rem);transition:all .2s;
+  display:flex;align-items:center;gap:.4rem;justify-content:center;
+}
+.req-btn:hover{border-color:var(--accent);color:var(--accent)}
+/* stack tags */
+.stack-box{margin:.4rem .6rem .6rem;padding:.7rem;border-radius:10px;border:1px solid var(--border);background:rgba(61,214,245,.03)}
+.stack-row{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.4rem}
+.stag{font-size:.6rem;padding:.12rem .4rem;border-radius:5px}
+
+/* ─── MAIN CONTENT ─── */
+.main{
+  grid-row:2;grid-column:2;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+
+/* ─── CHAT VIEW ─── */
+.chat-view{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.chat-header{
+  padding:.7rem 1.1rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:.7rem;flex-shrink:0;
+}
+.chat-header-info{flex:1;min-width:0}
+.chat-title{font-size:.95rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-meta{font-size:.7rem;color:var(--muted);margin-top:1px}
+.chat-header-actions{display:flex;gap:.4rem;flex-shrink:0}
+.msgs{flex:1;overflow-y:auto;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.85rem}
+.msg{display:flex;gap:.65rem;align-items:flex-start;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.msg.me{flex-direction:row-reverse}
+.m-avatar{width:34px;height:34px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1rem}
+.m-body{max-width:75%}
+.m-head{display:flex;align-items:center;gap:.45rem;margin-bottom:.28rem}
+.msg.me .m-head{flex-direction:row-reverse}
+.m-name{font-size:.76rem;font-weight:700;color:var(--accent)}
+.msg.me .m-name{color:var(--green)}
+.m-lang{font-size:.58rem;padding:.08rem .35rem;border-radius:4px;background:rgba(123,111,245,.18);color:var(--accent2);text-transform:uppercase;font-weight:700}
+.m-time{font-size:.65rem;color:var(--muted)}
+.bubble{background:var(--bg3);border:1px solid var(--border);border-radius:0 11px 11px 11px;padding:.55rem .85rem;font-size:.85rem;line-height:1.6}
+.msg.me .bubble{background:rgba(61,214,245,.07);border-color:rgba(61,214,245,.2);border-radius:11px 0 11px 11px}
+.trans{margin-top:.35rem;padding:.35rem .7rem;background:rgba(123,111,245,.06);border-left:2px solid var(--accent2);border-radius:0 7px 7px 0;font-size:.75rem;color:var(--muted);display:flex;gap:.35rem;align-items:flex-start;line-height:1.5}
+.voice-bub{display:flex;align-items:center;gap:.7rem;background:var(--bg3);border:1px solid var(--border);border-radius:0 11px 11px 11px;padding:.5rem .8rem}
+.msg.me .voice-bub{border-radius:11px 0 11px 11px;background:rgba(61,214,245,.07);border-color:rgba(61,214,245,.18)}
+.play-b{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;display:flex;align-items:center;justify-content:center;font-size:.65rem;color:#000;flex-shrink:0;transition:transform .15s}
+.play-b:hover{transform:scale(1.1)}
+.wave{display:flex;align-items:center;gap:2px;flex:1}
+.wave span{display:inline-block;background:var(--accent);border-radius:2px;width:3px;animation:wv 1.1s ease-in-out infinite;opacity:.55}
+.wave span:nth-child(even){animation-delay:.2s}
+.wave span:nth-child(3n){animation-delay:.4s}
+@keyframes wv{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.3)}}
+.v-dur{font-size:.7rem;color:var(--muted);font-family:'DM Mono',monospace;flex-shrink:0}
+.sys-line{text-align:center;font-size:.68rem;color:var(--muted);display:flex;align-items:center;gap:.5rem;padding:.15rem 0}
+.sys-line::before,.sys-line::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* input bar */
+.inp-area{padding:.75rem 1rem;border-top:1px solid var(--border);flex-shrink:0}
+.inp-row{display:flex;align-items:center;gap:.5rem;background:var(--bg3);border:1px solid var(--border);border-radius:13px;padding:.4rem .55rem .4rem .85rem;transition:border-color .2s}
+.inp-row:focus-within{border-color:rgba(61,214,245,.4)}
+.inp-field{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:.88rem}
+.inp-field::placeholder{color:var(--muted)}
+.mic-btn{width:36px;height:36px;border-radius:9px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:.95rem;flex-shrink:0;transition:all .2s}
+.mic-btn:hover{transform:scale(1.07)}
+.mic-btn.rec{background:linear-gradient(135deg,var(--red),#ff9a45);animation:recPulse 1s infinite}
+@keyframes recPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,95,109,.4)}50%{box-shadow:0 0 0 7px rgba(255,95,109,0)}}
+.send-btn{width:36px;height:36px;border-radius:9px;border:1px solid rgba(61,214,245,.25);background:rgba(61,214,245,.1);color:var(--accent);font-size:.9rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.send-btn:hover{background:rgba(61,214,245,.2)}
+.inp-hint{font-size:.66rem;color:var(--muted);margin-top:.45rem;display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
+.inp-hint b{color:var(--accent2)}
+
+/* ─── STAGE VIEW ─── */
+.stage-view{display:none;flex-direction:column;height:100%;overflow:hidden}
+.stage-view.active{display:flex}
+.stage-header{
+  padding:.65rem 1rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:.7rem;flex-shrink:0;
+  background:rgba(13,18,32,.8);
+}
+.stage-header-info{flex:1;min-width:0}
+.stage-title{font-size:.92rem;font-weight:700;display:flex;align-items:center;gap:.5rem}
+.stage-title .live-badge{
+  font-size:.58rem;padding:.1rem .45rem;border-radius:4px;
+  background:rgba(255,95,109,.18);color:var(--red);border:1px solid rgba(255,95,109,.3);
+  text-transform:uppercase;letter-spacing:.1em;font-weight:700;
+  animation:livePulse 2s infinite;
+}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.5}}
+.stage-meta{font-size:.7rem;color:var(--muted);margin-top:2px}
+.stage-header-actions{display:flex;gap:.4rem;flex-shrink:0}
+
+.stage-body{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* Stage area */
+.stage-area{
+  background:var(--stage-bg);
+  border-bottom:2px solid rgba(61,214,245,.15);
+  flex-shrink:0;padding:1rem;
+  position:relative;
+}
+.stage-label-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:.8rem}
+.stage-label{font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:.4rem}
+.stage-label::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:blink 2s infinite}
+.stage-slots{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:.75rem;
+  max-width:680px;margin:0 auto;
+}
+.stage-slot{
+  background:rgba(255,255,255,.03);border:1px dashed rgba(61,214,245,.15);
+  border-radius:14px;padding:.9rem .5rem;
+  display:flex;flex-direction:column;align-items:center;gap:.45rem;
+  min-height:110px;transition:all .25s;position:relative;
+}
+.stage-slot.filled{border-style:solid;border-color:rgba(61,214,245,.28);background:rgba(61,214,245,.05)}
+.stage-slot.speaking{border-color:var(--accent);box-shadow:0 0 18px rgba(61,214,245,.18);background:rgba(61,214,245,.08)}
+.slot-avatar{
+  width:46px;height:46px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem;
+  position:relative;border:2px solid transparent;transition:border-color .3s;
+}
+.stage-slot.speaking .slot-avatar{border-color:var(--accent);box-shadow:0 0 12px rgba(61,214,245,.4)}
+.slot-rings{position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(61,214,245,.3);animation:ring 1.5s ease-out infinite;display:none}
+.stage-slot.speaking .slot-rings{display:block}
+@keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.3);opacity:0}}
+.slot-name{font-size:.72rem;font-weight:700;text-align:center;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot-lang{font-size:.6rem;color:var(--muted)}
+.slot-mic{font-size:.75rem;margin-top:.1rem}
+.slot-mic.on{color:var(--green)}
+.slot-mic.off{color:var(--muted)}
+.slot-empty-txt{font-size:.7rem;color:rgba(90,127,160,.4);text-align:center;margin-top:.5rem}
+.slot-invite-btn{
+  font-size:.65rem;padding:.25rem .6rem;border-radius:6px;
+  border:1px solid rgba(61,214,245,.25);background:rgba(61,214,245,.08);
+  color:var(--accent);transition:all .2s;margin-top:auto;
+}
+.slot-invite-btn:hover{background:rgba(61,214,245,.18)}
+.host-remove-btn{
+  position:absolute;top:5px;right:5px;
+  width:18px;height:18px;border-radius:50%;border:none;
+  background:rgba(255,95,109,.18);color:var(--red);font-size:.65rem;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;
+}
+.host-remove-btn:hover{background:rgba(255,95,109,.35)}
+
+/* audience zone */
+.audience-zone{
+  flex:1;overflow:hidden;display:flex;flex-direction:column;
+  background:var(--bg);
+}
+.audience-header{
+  padding:.5rem 1rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.audience-title{font-size:.62rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:.5rem}
+.audience-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:0}
+
+/* audience comments */
+.aud-comment{
+  display:flex;align-items:flex-start;gap:.6rem;
+  padding:.5rem 1rem;border-bottom:1px solid rgba(255,255,255,.03);
+  animation:fadeUp .3s ease;
+}
+.aud-avatar{width:28px;height:28px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+.aud-body{flex:1;min-width:0}
+.aud-head{display:flex;align-items:center;gap:.4rem;margin-bottom:.18rem}
+.aud-name{font-size:.73rem;font-weight:700;color:var(--text)}
+.aud-lang-tag{font-size:.56rem;padding:.06rem .3rem;border-radius:4px;background:rgba(123,111,245,.15);color:var(--accent2);text-transform:uppercase}
+.aud-time{font-size:.62rem;color:var(--muted)}
+.aud-text{font-size:.8rem;color:rgba(232,244,255,.8);line-height:1.55}
+.aud-trans{font-size:.72rem;color:var(--muted);margin-top:.2rem;display:flex;align-items:flex-start;gap:.3rem}
+.reaction-msg{
+  display:flex;align-items:center;gap:.5rem;
+  padding:.35rem 1rem;
+}
+.reaction-emoji{font-size:1.2rem;animation:emojiPop .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes emojiPop{from{transform:scale(0)}to{transform:scale(1)}}
+.reaction-from{font-size:.7rem;color:var(--muted)}
+
+/* stage input */
+.stage-input-area{padding:.6rem 1rem;border-top:1px solid var(--border);flex-shrink:0}
+.reaction-bar{display:flex;align-items:center;gap:.4rem;margin-bottom:.5rem;overflow-x:auto;padding-bottom:.15rem}
+.react-btn{
+  padding:.3rem .6rem;border-radius:8px;border:1px solid var(--border);
+  background:var(--bg3);font-size:1rem;flex-shrink:0;transition:all .15s;
+}
+.react-btn:hover{background:rgba(61,214,245,.1);border-color:rgba(61,214,245,.25);transform:scale(1.15)}
+.stage-inp-row{display:flex;align-items:center;gap:.5rem;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:.4rem .55rem .4rem .8rem;transition:border-color .2s}
+.stage-inp-row:focus-within{border-color:rgba(61,214,245,.35)}
+.stage-inp-field{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:.85rem}
+.stage-inp-field::placeholder{color:var(--muted)}
+.raise-hand-btn{
+  padding:.35rem .7rem;border-radius:8px;border:1px solid rgba(245,166,35,.3);
+  background:rgba(245,166,35,.08);color:var(--amber);font-size:.78rem;flex-shrink:0;transition:all .2s;
+}
+.raise-hand-btn:hover{background:rgba(245,166,35,.18)}
+.raise-hand-btn.raised{background:rgba(245,166,35,.25);border-color:var(--amber)}
+
+/* ─── MODALS ─── */
+.overlay{
+  position:fixed;inset:0;background:rgba(7,9,15,.82);backdrop-filter:blur(10px);
+  z-index:500;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .28s;
+}
+.overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--bg2);border:1px solid var(--border2);border-radius:18px;
+  width:min(440px,93vw);padding:1.8rem;
+  transform:translateY(24px) scale(.97);transition:transform .3s cubic-bezier(.34,1.1,.64,1);
+  max-height:90vh;overflow-y:auto;
+}
+.overlay.open .modal{transform:none}
+.modal-badge{
+  display:inline-flex;align-items:center;gap:.35rem;
+  background:rgba(61,214,245,.1);border:1px solid rgba(61,214,245,.2);
+  border-radius:100px;padding:.2rem .7rem;font-size:.68rem;color:var(--accent);
+  letter-spacing:.06em;margin-bottom:.9rem;
+}
+.modal-title{font-size:1.25rem;font-weight:800;margin-bottom:.3rem}
+.modal-sub{font-size:.8rem;color:var(--muted);margin-bottom:1.3rem;line-height:1.6}
+.field{margin-bottom:.85rem}
+.field label{display:block;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.32rem}
+.field input,.field select,.field textarea{
+  width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:9px;
+  color:var(--text);font-size:.87rem;padding:.6rem .85rem;outline:none;transition:border-color .2s;resize:vertical;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:rgba(61,214,245,.4)}
+.field select option{background:var(--bg2)}
+.btn-row{display:flex;gap:.6rem;margin-top:.4rem}
+.btn-p{flex:1;padding:.72rem;border:none;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;font-weight:700;font-size:.88rem;transition:all .2s}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(61,214,245,.25)}
+.btn-s{padding:.72rem 1.1rem;border:1px solid var(--border);border-radius:10px;background:none;color:var(--muted);font-size:.88rem;transition:all .2s}
+.btn-s:hover{border-color:var(--muted);color:var(--text)}
+
+/* Host approval modal */
+.approval-item{
+  display:flex;align-items:center;gap:.7rem;padding:.7rem;
+  background:var(--bg3);border:1px solid var(--border);border-radius:10px;margin-bottom:.5rem;
+}
+.approval-avatar{font-size:1.3rem}
+.approval-info{flex:1;min-width:0}
+.approval-name{font-size:.85rem;font-weight:700}
+.approval-sub{font-size:.72rem;color:var(--muted);margin-top:1px}
+.approve-btn{padding:.3rem .75rem;border-radius:7px;border:none;background:rgba(46,255,160,.15);color:var(--green);font-size:.75rem;font-weight:700;transition:all .2s}
+.approve-btn:hover{background:rgba(46,255,160,.3)}
+.deny-btn{padding:.3rem .75rem;border-radius:7px;border:none;background:rgba(255,95,109,.12);color:var(--red);font-size:.75rem;font-weight:700;transition:all .2s}
+.deny-btn:hover{background:rgba(255,95,109,.25)}
+
+/* Invite to stage modal */
+.invite-list{display:flex;flex-direction:column;gap:.45rem;margin-top:.5rem}
+.invite-item{
+  display:flex;align-items:center;gap:.6rem;padding:.6rem .8rem;
+  background:var(--bg3);border:1px solid var(--border);border-radius:9px;
+  transition:all .2s;
+}
+.invite-item.on-stage{border-color:rgba(61,214,245,.3);background:rgba(61,214,245,.06)}
+.ii-avatar{font-size:1.1rem}
+.ii-info{flex:1}
+.ii-name{font-size:.83rem;font-weight:600}
+.ii-lang{font-size:.68rem;color:var(--muted)}
+.invite-toggle{padding:.28rem .65rem;border-radius:6px;border:1px solid rgba(61,214,245,.3);background:rgba(61,214,245,.08);color:var(--accent);font-size:.72rem;font-weight:700;transition:all .2s}
+.invite-toggle.remove{background:rgba(255,95,109,.1);border-color:rgba(255,95,109,.3);color:var(--red)}
+
+/* ─── TOAST ─── */
+.toast{
+  position:fixed;bottom:1.2rem;right:1.2rem;z-index:600;
+  background:var(--bg3);border:1px solid var(--border2);border-radius:13px;
+  padding:.65rem 1.1rem;display:flex;align-items:center;gap:.55rem;
+  box-shadow:0 14px 40px rgba(0,0,0,.4);font-size:.8rem;max-width:270px;
+  transform:translateY(130%);transition:transform .38s cubic-bezier(.34,1.56,.64,1);
+}
+.toast.show{transform:none}
+.ti{font-size:.95rem}
+.tt strong{display:block;font-size:.83rem;margin-bottom:1px}
+.tt span{color:var(--muted);font-size:.72rem}
+
+/* ─── RECORDING OVERLAY ─── */
+.rec-overlay{position:fixed;inset:0;pointer-events:none;z-index:50;border:2px solid rgba(255,95,109,0);transition:border-color .3s}
+.rec-overlay.on{border-color:rgba(255,95,109,.3)}
+.rec-ind{
+  position:fixed;top:.9rem;left:50%;transform:translateX(-50%);
+  background:rgba(255,95,109,.12);border:1px solid rgba(255,95,109,.35);
+  border-radius:100px;padding:.35rem .9rem;font-size:.78rem;color:var(--red);
+  display:flex;align-items:center;gap:.4rem;z-index:60;
+  opacity:0;transition:opacity .3s;pointer-events:none;
+}
+.rec-ind.on{opacity:1}
+.rec-d{width:7px;height:7px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+
+/* ─── MOBILE BOTTOM NAV ─── */
+.bottom-nav{display:none}
+
+/* ─────────────────────────────────────────────
+   RESPONSIVE
+───────────────────────────────────────────── */
+/* TABLET (≤ 900px) */
+@media(max-width:900px){
+  :root{--sidebar-w:200px}
+  .stage-slots{grid-template-columns:repeat(3,1fr);gap:.55rem}
+  .slot-avatar{width:40px;height:40px;font-size:1.2rem}
+}
+
+/* MOBILE (≤ 640px) */
+@media(max-width:640px){
+  :root{--sidebar-w:100vw;--topbar-h:50px;--bottomnav-h:60px}
+  .app{
+    grid-template-columns:1fr;
+    padding-bottom:var(--bottomnav-h);
+  }
+  .sidebar{
+    position:fixed;top:var(--topbar-h);left:0;bottom:var(--bottomnav-h);
+    width:100vw;z-index:150;transform:translateX(-100%);
+  }
+  .sidebar.open{transform:none}
+  .main{grid-column:1;grid-row:2}
+  .topbar-center{display:none}
+  .hamburger{display:flex}
+  .bottom-nav{
+    display:flex;position:fixed;bottom:0;left:0;right:0;
+    height:var(--bottomnav-h);background:rgba(7,9,15,.95);
+    border-top:1px solid var(--border);backdrop-filter:blur(12px);
+    align-items:center;justify-content:space-around;z-index:180;
+  }
+  .bn-btn{
+    display:flex;flex-direction:column;align-items:center;gap:.2rem;
+    padding:.4rem .6rem;border-radius:9px;border:none;background:none;
+    color:var(--muted);font-size:.58rem;letter-spacing:.04em;text-transform:uppercase;
+    transition:color .2s;
+  }
+  .bn-btn .bn-icon{font-size:1.2rem}
+  .bn-btn.active{color:var(--accent)}
+  .stage-slots{grid-template-columns:repeat(2,1fr);gap:.55rem}
+  .stage-slot{min-height:95px;padding:.7rem .4rem}
+  .slot-avatar{width:38px;height:38px;font-size:1.1rem}
+  .slot-name{font-size:.66rem}
+  .modal{padding:1.4rem}
+  .modal-title{font-size:1.1rem}
+  .reaction-bar{gap:.3rem}
+  .react-btn{font-size:.9rem;padding:.25rem .5rem}
+}
+
+/* ══════════════════════════════════════════
+   AUTH SCREENS
+══════════════════════════════════════════ */
+.auth-screen{
+  position:fixed;inset:0;z-index:1000;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  overflow-y:auto;padding:1.5rem 1rem;
+}
+.auth-screen.hidden{display:none}
+.auth-card{
+  width:min(420px,100%);
+  background:var(--bg2);border:1px solid var(--border2);border-radius:22px;
+  padding:2.2rem 2rem;
+  box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px rgba(61,214,245,.06);
+  animation:authIn .45s cubic-bezier(.34,1.1,.64,1);
+}
+@keyframes authIn{from{opacity:0;transform:translateY(30px) scale(.96)}to{opacity:1;transform:none}}
+.auth-logo{
+  font-size:2rem;font-weight:800;letter-spacing:-.03em;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:.25rem;
+}
+.auth-logo-sub{font-size:.75rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:2rem}
+.auth-tabs{display:flex;gap:.4rem;margin-bottom:1.8rem;background:var(--bg3);border-radius:10px;padding:.3rem}
+.auth-tab{
+  flex:1;padding:.55rem;border-radius:7px;border:none;background:none;
+  color:var(--muted);font-size:.82rem;font-weight:600;font-family:'Syne',sans-serif;
+  cursor:pointer;transition:all .2s;
+}
+.auth-tab.active{background:var(--bg4);color:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.auth-section{display:none}
+.auth-section.active{display:block}
+.auth-field{margin-bottom:1rem}
+.auth-label{display:block;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.35rem}
+.auth-input{
+  width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+  color:var(--text);font-size:.9rem;padding:.7rem 1rem;outline:none;
+  font-family:'Syne',sans-serif;
+  transition:border-color .2s,box-shadow .2s;
+}
+.auth-input:focus{border-color:rgba(61,214,245,.5);box-shadow:0 0 0 3px rgba(61,214,245,.08)}
+.auth-input-wrap{position:relative}
+.auth-eye{
+  position:absolute;right:.75rem;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;padding:.2rem;
+}
+.auth-divider{display:flex;align-items:center;gap:.8rem;margin:1.2rem 0;color:var(--muted);font-size:.72rem}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.auth-social{
+  display:flex;gap:.6rem;margin-bottom:1.2rem;
+}
+.auth-social-btn{
+  flex:1;padding:.65rem;border-radius:10px;border:1px solid var(--border);
+  background:var(--bg3);color:var(--text);font-size:.82rem;font-family:'Syne',sans-serif;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.45rem;
+  transition:all .2s;
+}
+.auth-social-btn:hover{border-color:var(--border2);background:var(--bg4)}
+.auth-submit{
+  width:100%;padding:.8rem;border:none;border-radius:11px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#000;font-weight:700;font-size:.9rem;font-family:'Syne',sans-serif;
+  cursor:pointer;transition:all .2s;margin-top:.4rem;
+}
+.auth-submit:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(61,214,245,.3)}
+.auth-submit:active{transform:none}
+.auth-submit:disabled{opacity:.5;pointer-events:none}
+.auth-hint{font-size:.72rem;color:var(--muted);text-align:center;margin-top:1rem}
+.auth-hint a{color:var(--accent);cursor:pointer;text-decoration:none}
+.auth-hint a:hover{text-decoration:underline}
+.auth-error{
+  background:rgba(255,95,109,.1);border:1px solid rgba(255,95,109,.3);
+  border-radius:8px;padding:.55rem .85rem;font-size:.78rem;color:var(--red);
+  margin-bottom:.9rem;display:none;
+}
+.auth-error.show{display:block}
+.auth-success-check{font-size:3rem;text-align:center;margin-bottom:.8rem;animation:emojiPop .5s cubic-bezier(.34,1.56,.64,1)}
+.auth-strength{height:3px;border-radius:2px;margin-top:.35rem;background:var(--bg4);overflow:hidden}
+.auth-strength-bar{height:100%;border-radius:2px;transition:width .3s,background .3s}
+.auth-strength-label{font-size:.62rem;margin-top:.25rem}
+.auth-avatar-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}
+.auth-avatar-opt{
+  width:42px;height:42px;border-radius:10px;border:2px solid var(--border);
+  background:var(--bg3);font-size:1.3rem;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .18s;
+}
+.auth-avatar-opt:hover,.auth-avatar-opt.selected{border-color:var(--accent);background:rgba(61,214,245,.1)}
+.auth-spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(0,0,0,.3);border-top-color:#000;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:.4rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* profile badge on topbar */
+.profile-badge{
+  width:32px;height:32px;border-radius:9px;border:1px solid var(--border);
+  background:rgba(61,214,245,.1);font-size:1rem;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:all .2s;
+}
+.profile-badge:hover{border-color:var(--accent)}
+/* account modal */
+.acct-modal .modal-title{font-size:1rem}
+.acct-info-row{display:flex;align-items:center;gap:.9rem;padding:.8rem;background:var(--bg3);border-radius:12px;margin-bottom:1rem}
+.acct-avatar{font-size:2.2rem;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:rgba(61,214,245,.1);border-radius:14px}
+.acct-name{font-size:.95rem;font-weight:700}
+.acct-email{font-size:.72rem;color:var(--muted);margin-top:2px}
+.acct-badge{font-size:.6rem;padding:.08rem .4rem;border-radius:4px;background:rgba(61,214,245,.12);color:var(--accent);margin-top:3px;display:inline-block}
+.acct-stat-row{display:flex;gap:.5rem;margin-bottom:1rem}
+.acct-stat{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:.65rem;text-align:center}
+.acct-stat-val{font-size:1.1rem;font-weight:700;color:var(--accent)}
+.acct-stat-lbl{font-size:.62rem;color:var(--muted);margin-top:2px}
+.signout-btn{width:100%;padding:.65rem;border-radius:10px;border:1px solid rgba(255,95,109,.25);background:rgba(255,95,109,.07);color:var(--red);font-size:.85rem;font-family:'Syne',sans-serif;cursor:pointer;transition:all .2s}
+.signout-btn:hover{background:rgba(255,95,109,.18)}
+
+</style>
+</head>
+<body>
+
+<!-- RECORDING OVERLAY -->
+<div class="rec-overlay" id="recOverlay"></div>
+<div class="rec-ind" id="recInd"><div class="rec-d"></div>Recording…</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="ti" id="toastIcon">🌐</div>
+  <div class="tt"><strong id="toastTitle">-</strong><span id="toastBody">-</span></div>
+</div>
+
+<!-- ══ AUTH SCREEN ══ -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card" id="authCard">
+    <div class="auth-logo">HiFiVe</div>
+    <div class="auth-logo-sub">🌐 Real-time multilingual voice</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabSignIn" onclick="switchAuthTab('signin')">Sign In</button>
+      <button class="auth-tab" id="tabSignUp" onclick="switchAuthTab('signup')">Create Account</button>
+    </div>
+
+    <!-- SIGN IN -->
+    <div class="auth-section active" id="sectionSignin">
+      <div class="auth-error" id="siError"></div>
+      <div class="auth-social">
+        <button class="auth-social-btn" onclick="socialAuth('Google')">
+          <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.2l6.7-6.7C35.6 2.1 30.1 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.2 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.5 3-2.2 5.5-4.7 7.2l7.3 5.7c4.3-4 6.8-9.9 7.2-16.9z"/><path fill="#FBBC05" d="M10.4 28.8A14.6 14.6 0 0 1 9.5 24c0-1.7.3-3.3.9-4.8l-7.8-6A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.1 0 11.2-2 14.9-5.4l-7.3-5.7c-2 1.4-4.6 2.1-7.6 2.1-6.3 0-11.7-3.7-13.6-9l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>
+          Google
+        </button>
+        <button class="auth-social-btn" onclick="socialAuth('Apple')">
+          <svg width="14" height="16" viewBox="0 0 814 1000" fill="currentColor"><path d="M788 796c-20 46-43 88-71 127-37 54-68 91-92 111-36 34-75 51-117 52-30 0-66-9-107-26-42-18-80-26-115-26-36 0-75 8-117 26-42 18-76 27-103 28-40 2-80-16-119-52-26-22-58-60-97-116-41-60-75-129-101-208C3 631 0 554 0 479c0-85 18-158 55-220C92 197 138 151 196 120c58-31 121-47 189-48 37 0 86 12 147 35 60 23 99 35 116 35 13 0 56-14 128-41 69-26 126-36 173-30 128 10 224 60 287 151-114 69-171 167-170 292 1 97 37 178 108 242 32 30 68 53 108 70-9 25-18 49-28 71zM600 21c0 76-28 147-84 213-67 79-149 124-237 117-1-9-2-19-2-29 0-73 32-151 89-215 28-32 64-59 108-80 43-21 84-33 122-34 1 10 2 20 4 28z"/></svg>
+          Apple
+        </button>
+      </div>
+      <div class="auth-divider">or continue with email</div>
+      <div class="auth-field">
+        <label class="auth-label">Email</label>
+        <input class="auth-input" id="si-email" type="email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="auth-field">
+        <label class="auth-label">Password</label>
+        <div class="auth-input-wrap">
+          <input class="auth-input" id="si-pass" type="password" placeholder="••••••••" autocomplete="current-password" style="padding-right:2.8rem"/>
+          <button class="auth-eye" onclick="togglePw('si-pass',this)" type="button">👁</button>
+        </div>
+      </div>
+      <div style="text-align:right;margin-top:-.5rem;margin-bottom:.8rem">
+        <a style="font-size:.73rem;color:var(--accent);cursor:pointer" onclick="toast('📧','Reset email sent','Check your inbox')">Forgot password?</a>
+      </div>
+      <button class="auth-submit" id="siBtn" onclick="handleSignIn()">Sign In</button>
+      <div class="auth-hint">New here? <a onclick="switchAuthTab('signup')">Create a free account</a></div>
+    </div>
+
+    <!-- SIGN UP -->
+    <div class="auth-section" id="sectionSignup">
+      <div class="auth-error" id="suError"></div>
+      <div class="auth-social">
+        <button class="auth-social-btn" onclick="socialAuth('Google')">
+          <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.2l6.7-6.7C35.6 2.1 30.1 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6C12.3 13.2 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.5 3-2.2 5.5-4.7 7.2l7.3 5.7c4.3-4 6.8-9.9 7.2-16.9z"/><path fill="#FBBC05" d="M10.4 28.8A14.6 14.6 0 0 1 9.5 24c0-1.7.3-3.3.9-4.8l-7.8-6A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6z"/><path fill="#34A853" d="M24 48c6.1 0 11.2-2 14.9-5.4l-7.3-5.7c-2 1.4-4.6 2.1-7.6 2.1-6.3 0-11.7-3.7-13.6-9l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>
+          Google
+        </button>
+        <button class="auth-social-btn" onclick="socialAuth('Apple')">
+          <svg width="14" height="16" viewBox="0 0 814 1000" fill="currentColor"><path d="M788 796c-20 46-43 88-71 127-37 54-68 91-92 111-36 34-75 51-117 52-30 0-66-9-107-26-42-18-80-26-115-26-36 0-75 8-117 26-42 18-76 27-103 28-40 2-80-16-119-52-26-22-58-60-97-116-41-60-75-129-101-208C3 631 0 554 0 479c0-85 18-158 55-220C92 197 138 151 196 120c58-31 121-47 189-48 37 0 86 12 147 35 60 23 99 35 116 35 13 0 56-14 128-41 69-26 126-36 173-30 128 10 224 60 287 151-114 69-171 167-170 292 1 97 37 178 108 242 32 30 68 53 108 70-9 25-18 49-28 71zM600 21c0 76-28 147-84 213-67 79-149 124-237 117-1-9-2-19-2-29 0-73 32-151 89-215 28-32 64-59 108-80 43-21 84-33 122-34 1 10 2 20 4 28z"/></svg>
+          Apple
+        </button>
+      </div>
+      <div class="auth-divider">or sign up with email</div>
+      <div class="auth-field">
+        <label class="auth-label">Display Name</label>
+        <input class="auth-input" id="su-name" type="text" placeholder="e.g. Ji-woo Park" autocomplete="name"/>
+      </div>
+      <div class="auth-field">
+        <label class="auth-label">Email</label>
+        <input class="auth-input" id="su-email" type="email" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="auth-field">
+        <label class="auth-label">Password</label>
+        <div class="auth-input-wrap">
+          <input class="auth-input" id="su-pass" type="password" placeholder="Min. 8 characters" autocomplete="new-password" style="padding-right:2.8rem" oninput="checkStrength(this.value)"/>
+          <button class="auth-eye" onclick="togglePw('su-pass',this)" type="button">👁</button>
+        </div>
+        <div class="auth-strength"><div class="auth-strength-bar" id="strengthBar" style="width:0%"></div></div>
+        <div class="auth-strength-label" id="strengthLabel" style="color:var(--muted)"></div>
+      </div>
+      <div class="auth-field">
+        <label class="auth-label">Your Language</label>
+        <select class="auth-input" id="su-lang">
+          <option value="ko">🇰🇷 Korean</option>
+          <option value="en">🇺🇸 English</option>
+          <option value="ja">🇯🇵 Japanese</option>
+          <option value="zh">🇨🇳 Chinese</option>
+          <option value="es">🇪🇸 Spanish</option>
+          <option value="fr">🇫🇷 French</option>
+          <option value="de">🇩🇪 German</option>
+        </select>
+      </div>
+      <div class="auth-field">
+        <label class="auth-label">Role</label>
+        <select class="auth-input" id="su-role">
+          <option value="member">Member</option>
+          <option value="host">Host (approve rooms &amp; manage stage)</option>
+        </select>
+      </div>
+      <div class="auth-field">
+        <label class="auth-label">Pick Your Avatar</label>
+        <div class="auth-avatar-row" id="avatarRow">
+          <div class="auth-avatar-opt selected" onclick="selectAvatar(this,'👤')">👤</div>
+          <div class="auth-avatar-opt" onclick="selectAvatar(this,'🦊')">🦊</div>
+          <div class="auth-avatar-opt" onclick="selectAvatar(this,'🐬')">🐬</div>
+          <div class="auth-avatar-opt" onclick="selectAvatar(this,'🌙')">🌙</div>
+          <div class="auth-avatar-opt" onclick="selectAvatar(this,'⚡')">⚡</div>
+          <div class="auth-avatar-opt" onclick="selectAvatar(this,'🎯')">🎯</div>
+          <div class="auth-avatar-opt" onclick="selectAvatar(this,'🔮')">🔮</div>
+          <div class="auth-avatar-opt" onclick="selectAvatar(this,'🌊')">🌊</div>
+        </div>
+      </div>
+      <button class="auth-submit" id="suBtn" onclick="handleSignUp()">Create Account →</button>
+      <div class="auth-hint">Already have an account? <a onclick="switchAuthTab('signin')">Sign in</a></div>
+      <div class="auth-hint" style="margin-top:.5rem;font-size:.65rem">By signing up you agree to our <a>Terms</a> &amp; <a>Privacy Policy</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ACCOUNT MODAL ══ -->
+<div class="overlay" id="acctModal">
+  <div class="modal acct-modal">
+    <div class="acct-info-row">
+      <div class="acct-avatar" id="acctAvatar">👤</div>
+      <div>
+        <div class="acct-name" id="acctName">—</div>
+        <div class="acct-email" id="acctEmail">—</div>
+        <div class="acct-badge" id="acctRole">Member</div>
+      </div>
+    </div>
+    <div class="acct-stat-row">
+      <div class="acct-stat"><div class="acct-stat-val">12</div><div class="acct-stat-lbl">Rooms joined</div></div>
+      <div class="acct-stat"><div class="acct-stat-val">47</div><div class="acct-stat-lbl">Messages sent</div></div>
+      <div class="acct-stat"><div class="acct-stat-val">6</div><div class="acct-stat-lbl">Languages</div></div>
+    </div>
+    <button class="signout-btn" onclick="handleSignOut()">Sign Out</button>
+    <div class="btn-row" style="margin-top:.7rem"><button class="btn-s" style="width:100%" onclick="closeModal('acctModal')">Close</button></div>
+  </div>
+</div>
+
+<!-- ══ REQUEST VOICE ROOM MODAL ══ -->
+<div class="overlay" id="reqRoomModal">
+  <div class="modal">
+    <div class="modal-badge">🎤 Request Voice Room</div>
+    <div class="modal-title">Create a Voice Stage</div>
+    <div class="modal-sub">Submit your request to the host. Once approved, your stage room goes live.</div>
+    <div class="field"><label>Room Name</label><input id="rr-name" type="text" placeholder="e.g. Korean Language Practice"/></div>
+    <div class="field"><label>Primary Language</label>
+      <select id="rr-lang">
+        <option value="ko">🇰🇷 Korean</option>
+        <option value="en">🇺🇸 English</option>
+        <option value="ja">🇯🇵 Japanese</option>
+        <option value="zh">🇨🇳 Chinese</option>
+        <option value="es">🇪🇸 Spanish</option>
+        <option value="fr">🇫🇷 French</option>
+        <option value="de">🇩🇪 German</option>
+      </select>
+    </div>
+    <div class="field"><label>Topic / Description</label><textarea id="rr-desc" rows="3" placeholder="What will you discuss on the stage?"></textarea></div>
+    <div class="btn-row">
+      <button class="btn-s" onclick="closeModal('reqRoomModal')">Cancel</button>
+      <button class="btn-p" onclick="submitRoomRequest()">Send Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ HOST APPROVAL MODAL ══ -->
+<div class="overlay" id="approvalModal">
+  <div class="modal">
+    <div class="modal-badge">👑 Host Dashboard</div>
+    <div class="modal-title">Pending Requests</div>
+    <div class="modal-sub">Review and approve voice stage room requests from members.</div>
+    <div id="approvalList"></div>
+    <div class="btn-row" style="margin-top:1rem"><button class="btn-s" onclick="closeModal('approvalModal')">Close</button></div>
+  </div>
+</div>
+
+<!-- ══ INVITE TO STAGE MODAL ══ -->
+<div class="overlay" id="inviteModal">
+  <div class="modal">
+    <div class="modal-badge">🎤 Manage Stage</div>
+    <div class="modal-title">Invite to Stage</div>
+    <div class="modal-sub">Up to 6 speakers on stage. Audience members can be invited or removed anytime.</div>
+    <div class="invite-list" id="inviteList"></div>
+    <div class="btn-row" style="margin-top:1rem"><button class="btn-s" onclick="closeModal('inviteModal')">Done</button></div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div class="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar" style="grid-column:1/-1;grid-row:1">
+    <div style="display:flex;align-items:center;gap:.6rem">
+      <button class="icon-btn hamburger" id="hamburgerBtn" onclick="toggleSidebar()">☰</button>
+      <div class="logo">HiFi<span style="font-weight:300;opacity:.5">Ve</span></div>
+    </div>
+    <div class="topbar-center">
+      <div class="conn-dot"></div>
+      <div class="conn-label">Connected · WebRTC</div>
+    </div>
+    <div class="topbar-right">
+      <select class="lang-sel" id="myLangTop" onchange="changeLang(this.value)">
+        <option value="ko">🇰🇷 KO</option>
+        <option value="en">🇺🇸 EN</option>
+        <option value="ja">🇯🇵 JA</option>
+        <option value="zh">🇨🇳 ZH</option>
+        <option value="es">🇪🇸 ES</option>
+        <option value="fr">🇫🇷 FR</option>
+      </select>
+      <button class="icon-btn" id="approvalBtn" onclick="openApproval()" title="Host Approvals" style="display:none">👑</button>
+      <button class="icon-btn" onclick="toast('⚙️','Settings','Language & audio config')">⚙️</button>
+      <div class="profile-badge" id="profileBadge" onclick="openModal('acctModal')" title="Account">👤</div>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-scroll">
+      <div class="sec-title">Chat Rooms</div>
+      <div id="chatRoomList">
+        <div class="room-item active" onclick="openChatRoom(this,'Global Lounge','🌏','12 online · 6 langs')">
+          <div class="room-icon" style="background:rgba(61,214,245,.1)">🌏</div>
+          <div class="room-meta"><div class="room-name">Global Lounge</div><div class="room-sub">12 online</div></div>
+          <div class="room-badge">3</div>
+        </div>
+        <div class="room-item" onclick="openChatRoom(this,'Business Hub','💼','6 online · 4 langs')">
+          <div class="room-icon" style="background:rgba(245,166,35,.1)">💼</div>
+          <div class="room-meta"><div class="room-name">Business Hub</div><div class="room-sub">6 online</div></div>
+        </div>
+        <div class="room-item" onclick="openChatRoom(this,'Gaming Zone','🎮','23 online · 8 langs')">
+          <div class="room-icon" style="background:rgba(46,255,160,.1)">🎮</div>
+          <div class="room-meta"><div class="room-name">Gaming Zone</div><div class="room-sub">23 online</div></div>
+          <div class="room-badge">7</div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <div class="sec-title">🎤 Voice Stage Rooms</div>
+      <div id="stageRoomList">
+        <div class="room-item" onclick="openStageRoom(this,'Korean Practice','🇰🇷','Korean · 18 listening')">
+          <div class="room-icon" style="background:rgba(245,109,189,.1)">🇰🇷</div>
+          <div class="room-meta">
+            <div class="room-name">Korean Practice</div>
+            <div class="room-sub">18 listening<div class="stage-tag">LIVE STAGE</div></div>
+          </div>
+          <div class="room-badge" style="background:var(--red)">●</div>
+        </div>
+        <div class="room-item" onclick="openStageRoom(this,'Tech Talk EN','🇺🇸','English · 9 listening')">
+          <div class="room-icon" style="background:rgba(61,214,245,.1)">🇺🇸</div>
+          <div class="room-meta">
+            <div class="room-name">Tech Talk EN</div>
+            <div class="room-sub">9 listening<div class="stage-tag">LIVE STAGE</div></div>
+          </div>
+          <div class="room-badge" style="background:var(--red)">●</div>
+        </div>
+      </div>
+
+      <button class="req-btn" onclick="openModal('reqRoomModal')">🎤 Request Voice Stage Room</button>
+      <div class="divider"></div>
+      <div class="stack-box">
+        <div class="sec-title" style="padding:.1rem 0 0">Tech Stack</div>
+        <div class="stack-row">
+          <span class="stag" style="background:rgba(61,214,245,.08);color:var(--accent)">WebRTC</span>
+          <span class="stag" style="background:rgba(123,111,245,.08);color:var(--accent2)">Socket.io</span>
+          <span class="stag" style="background:rgba(46,255,160,.08);color:var(--green)">Whisper</span>
+          <span class="stag" style="background:rgba(245,166,35,.08);color:var(--amber)">DeepL</span>
+          <span class="stag" style="background:rgba(61,214,245,.06);color:var(--accent)">AWS</span>
+          <span class="stag" style="background:rgba(123,111,245,.06);color:var(--accent2)">Node.js</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+
+    <!-- CHAT VIEW -->
+    <div class="chat-view" id="chatView">
+      <div class="chat-header">
+        <div style="font-size:1.2rem">🌏</div>
+        <div class="chat-header-info">
+          <div class="chat-title" id="chatTitle">Global Lounge</div>
+          <div class="chat-meta" id="chatMeta">12 participants · 6 languages · Auto-translation ON</div>
+        </div>
+        <div class="chat-header-actions">
+          <button class="icon-btn" onclick="toast('👥','Participants','12 members online')">👥</button>
+          <button class="icon-btn" onclick="toast('🔗','Copied','Room link copied')">🔗</button>
+        </div>
+      </div>
+      <div class="msgs" id="msgs">
+        <div class="sys-line">Room opened · Real-time translation active</div>
+        <div class="msg">
+          <div class="m-avatar" style="background:rgba(245,166,35,.12)">🇯🇵</div>
+          <div class="m-body">
+            <div class="m-head"><span class="m-name">Kenji T.</span><span class="m-lang">JA</span><span class="m-time">9:41 AM</span></div>
+            <div class="voice-bub">
+              <button class="play-b" onclick="playV(this)">▶</button>
+              <div class="wave">${'<span style="height:'+[6,14,20,10,22,8,18,12,24,6,16,10].join('px"></span><span style="height:')+'px"></span>'}</div>
+              <span class="v-dur">0:08</span>
+            </div>
+            <div class="trans">🌐 "Hey everyone! Can you hear me clearly?"</div>
+          </div>
+        </div>
+        <div class="msg">
+          <div class="m-avatar" style="background:rgba(61,214,245,.12)">🇺🇸</div>
+          <div class="m-body">
+            <div class="m-head"><span class="m-name">Sarah M.</span><span class="m-lang">EN</span><span class="m-time">9:42 AM</span></div>
+            <div class="bubble">Yeah, loud and clear! This translation is working perfectly 🔥</div>
+            <div class="trans">🌐 네, 아주 잘 들려요! 번역이 완벽하게 작동하고 있어요 🔥</div>
+          </div>
+        </div>
+        <div class="msg me">
+          <div class="m-avatar" style="background:rgba(46,255,160,.12)">👤</div>
+          <div class="m-body">
+            <div class="m-head"><span class="m-name" id="myMsgName">You</span><span class="m-lang" id="myMsgLang" style="background:rgba(46,255,160,.15);color:var(--green)">KO</span><span class="m-time">9:43 AM</span></div>
+            <div class="bubble">안녕하세요! 실시간 번역 정말 신기하네요!</div>
+            <div class="trans">🌐 "Hello! Real-time translation is truly amazing!"</div>
+          </div>
+        </div>
+      </div>
+      <div class="inp-area">
+        <div class="inp-row">
+          <input class="inp-field" id="chatInp" placeholder="Type a message… translated instantly for all" onkeydown="if(event.key==='Enter')sendChat()"/>
+          <button class="mic-btn" id="micBtn" onclick="toggleRec()">🎙️</button>
+          <button class="send-btn" onclick="sendChat()">➤</button>
+        </div>
+        <div class="inp-hint">🌐 Auto-translating to <b id="langCount">5 languages</b> · <b>DeepL + Whisper STT</b> · ~180ms</div>
+      </div>
+    </div>
+
+    <!-- STAGE VIEW -->
+    <div class="stage-view" id="stageView">
+      <div class="stage-header">
+        <div style="font-size:1.1rem" id="stageEmoji">🇰🇷</div>
+        <div class="stage-header-info">
+          <div class="stage-title" id="stageTitle">Korean Practice <span class="live-badge">LIVE</span></div>
+          <div class="stage-meta" id="stageMeta">Korean · 18 listening · 4 on stage</div>
+        </div>
+        <div class="stage-header-actions">
+          <button class="icon-btn" id="manageStageBtn" onclick="openInviteModal()" title="Manage Stage" style="display:none">🎤</button>
+          <button class="icon-btn" onclick="exitStage()">✕ Leave</button>
+        </div>
+      </div>
+
+      <div class="stage-body">
+        <!-- STAGE AREA -->
+        <div class="stage-area">
+          <div class="stage-label-row">
+            <div class="stage-label">On Stage</div>
+            <div style="font-size:.68rem;color:var(--muted)" id="slotCount">4 / 6 speakers</div>
+          </div>
+          <div class="stage-slots" id="stageSlots">
+            <!-- slots rendered by JS -->
+          </div>
+        </div>
+
+        <!-- AUDIENCE ZONE -->
+        <div class="audience-zone">
+          <div class="audience-header">
+            <div class="audience-title">
+              <span>👥</span> Audience &amp; Comments
+              <span style="font-size:.6rem;background:rgba(46,255,160,.1);color:var(--green);padding:.05rem .35rem;border-radius:4px" id="audCount">14</span>
+            </div>
+            <div style="font-size:.68rem;color:var(--muted)">Listen only · React &amp; comment below</div>
+          </div>
+          <div class="audience-scroll" id="audienceScroll">
+            <div class="sys-line" style="padding:.4rem 1rem">Stage started · Translation ON for all listeners</div>
+          </div>
+        </div>
+
+        <!-- STAGE INPUT -->
+        <div class="stage-input-area">
+          <div class="reaction-bar">
+            <button class="react-btn" onclick="sendReaction('👏')">👏</button>
+            <button class="react-btn" onclick="sendReaction('🔥')">🔥</button>
+            <button class="react-btn" onclick="sendReaction('❤️')">❤️</button>
+            <button class="react-btn" onclick="sendReaction('😂')">😂</button>
+            <button class="react-btn" onclick="sendReaction('🤔')">🤔</button>
+            <button class="react-btn" onclick="sendReaction('👍')">👍</button>
+            <button class="react-btn" onclick="sendReaction('🙌')">🙌</button>
+            <button class="react-btn" onclick="sendReaction('💡')">💡</button>
+            <button class="raise-hand-btn" id="raiseHandBtn" onclick="raiseHand()">✋ Raise Hand</button>
+          </div>
+          <div class="stage-inp-row">
+            <input class="stage-inp-field" id="stageInp" placeholder="Comment to audience (auto-translated)…" onkeydown="if(event.key==='Enter')sendComment()"/>
+            <button class="send-btn" onclick="sendComment()">➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="bottom-nav" id="bottomNav">
+  <button class="bn-btn active" id="bn-chat" onclick="bnSwitch('chat')"><span class="bn-icon">💬</span>Chat</button>
+  <button class="bn-btn" id="bn-stage" onclick="bnSwitch('stage')"><span class="bn-icon">🎤</span>Rooms</button>
+  <button class="bn-btn" id="bn-rooms" onclick="toggleSidebar()"><span class="bn-icon">☰</span>Menu</button>
+  <button class="bn-btn" id="bn-settings" onclick="toast('⚙️','Settings','Open settings panel')"><span class="bn-icon">⚙️</span>Settings</button>
+</nav>
+
+<script>
+/* ─── STATE ─── */
+const LANGS={
+  ko:{flag:'🇰🇷',name:'Korean',loc:'Seoul'},
+  en:{flag:'🇺🇸',name:'English',loc:'New York'},
+  ja:{flag:'🇯🇵',name:'Japanese',loc:'Tokyo'},
+  zh:{flag:'🇨🇳',name:'Chinese',loc:'Shanghai'},
+  es:{flag:'🇪🇸',name:'Spanish',loc:'Madrid'},
+  fr:{flag:'🇫🇷',name:'French',loc:'Paris'},
+  de:{flag:'🇩🇪',name:'German',loc:'Berlin'},
+};
+const SAMPLE_TRANSLATIONS={
+  ko:'안녕하세요! 정말 멋진 대화네요!',
+  en:'Hello! This is a wonderful conversation!',
+  ja:'こんにちは！素晴らしい会話ですね！',
+  zh:'你好！这是一次精彩的对话！',
+  es:'¡Hola! ¡Esta es una conversación maravillosa!',
+  de:'Hallo! Das ist ein wunderbares Gespräch!',
+  fr:'Bonjour! C\'est une merveilleuse conversation!',
+};
+
+let ME={name:'You',lang:'ko',role:'member'};
+let isRecording=false;
+let sidebarOpen=false;
+let pendingRequests=[];
+let stageSlotData=Array(6).fill(null);
+let currentStageRoom=null;
+let autoMsgTimer=null;
+let autoCommentTimer=null;
+let handRaised=false;
+
+// Pre-fill some stage slots
+const DEMO_SPEAKERS=[
+  {name:'Hana K.',lang:'ko',flag:'🇰🇷',speaking:true},
+  {name:'James L.',lang:'en',flag:'🇺🇸',speaking:false},
+  {name:'Yuki M.',lang:'ja',flag:'🇯🇵',speaking:true},
+  {name:'Sofia R.',lang:'es',flag:'🇪🇸',speaking:false},
+];
+const AUDIENCE_MEMBERS=[
+  {name:'Wei L.',flag:'🇨🇳',lang:'zh'},
+  {name:'Klaus W.',flag:'🇩🇪',lang:'de'},
+  {name:'Amara N.',flag:'🇳🇬',lang:'en'},
+  {name:'Priya S.',flag:'🇮🇳',lang:'en'},
+  {name:'Lucas B.',flag:'🇧🇷',lang:'pt'},
+  {name:'Fatima A.',flag:'🇸🇦',lang:'ar'},
+];
+
+const DEMO_COMMENTS=[
+  {name:'Wei L.',flag:'🇨🇳',lang:'zh',text:'非常有趣的讨论！',trans:'Very interesting discussion!'},
+  {name:'Klaus W.',flag:'🇩🇪',lang:'de',text:'Ausgezeichnete Punkte von Hana!',trans:'"Excellent points from Hana!"'},
+  {name:'Priya S.',flag:'🇮🇳',lang:'en',text:'Can you speak a bit slower please? 😊',trans:'조금 천천히 말씀해 주실 수 있나요? 😊'},
+  {name:'Amara N.',flag:'🇳🇬',lang:'en',text:'This is my first time in a multilingual voice room. Absolutely incredible!',trans:'다국어 음성방 처음인데 정말 놀랍네요!'},
+  {name:'Lucas B.',flag:'🇧🇷',lang:'pt',text:'Incrível como a tradução funciona em tempo real!',trans:'"Incredible how translation works in real time!"'},
+];
+
+/* ─── JOIN ─── */
+function joinApp(){
+  const n=document.getElementById('inp-name').value.trim()||'User';
+  const l=document.getElementById('inp-lang').value;
+  const r=document.getElementById('inp-role').value;
+  ME={name:n,lang:l,role:r};
+  closeModal('joinModal');
+  document.getElementById('myMsgName').textContent=n;
+  document.getElementById('myMsgLang').textContent=l.toUpperCase();
+  document.getElementById('myLangTop').value=l;
+  if(r==='host'){
+    document.getElementById('approvalBtn').style.display='flex';
+    // Simulate a pending request arriving
+    setTimeout(()=>{
+      pendingRequests.push({name:'Alex Kim',lang:'ko',room:'K-drama Discussion',desc:'Discuss popular Korean dramas and culture'});
+      toast('👑','New Room Request','Alex Kim wants to create a stage room');
+    },4000);
+  }
+  toast('🎉','Welcome, '+n+'!','Auto-translating for all participants');
+  startAutoMessages();
+}
+
+/* ─── LANG ─── */
+function changeLang(v){
+  ME.lang=v;
+  document.getElementById('myMsgLang').textContent=v.toUpperCase();
+  toast('🌐','Language Changed',LANGS[v].name+' selected');
+}
+
+/* ─── MODALS ─── */
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+
+/* ─── SIDEBAR (mobile) ─── */
+function toggleSidebar(){
+  sidebarOpen=!sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('open',sidebarOpen);
+  document.getElementById('hamburgerBtn').classList.toggle('active',sidebarOpen);
+}
+
+/* ─── TOAST ─── */
+let toastTimer;
+function toast(icon,title,body){
+  document.getElementById('toastIcon').textContent=icon;
+  document.getElementById('toastTitle').textContent=title;
+  document.getElementById('toastBody').textContent=body;
+  const t=document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+/* ─── VOICE PLAYBACK ─── */
+function playV(btn){
+  btn.textContent='⏸';
+  toast('🔊','Playing voice','STT active — Whisper v3');
+  setTimeout(()=>btn.textContent='▶',2200);
+}
+
+/* ─── RECORDING ─── */
+function toggleRec(){
+  isRecording=!isRecording;
+  const btn=document.getElementById('micBtn');
+  document.getElementById('recOverlay').classList.toggle('on',isRecording);
+  document.getElementById('recInd').classList.toggle('on',isRecording);
+  if(isRecording){btn.classList.add('rec');btn.textContent='⏹️';toast('🎙️','Recording','Speak now — translating in real-time')}
+  else{
+    btn.classList.remove('rec');btn.textContent='🎙️';
+    addChatMsg({name:ME.name,flag:'👤',lang:ME.lang.toUpperCase(),voice:true,dur:'0:0'+(2+Math.floor(Math.random()*8)),
+      isMe:true,trans:'[Voice translated & delivered to all participants]'});
+    toast('✅','Voice sent','Translated to '+(Object.keys(LANGS).length-1)+' languages');
+  }
+}
+
+/* ─── CHAT ROOM ─── */
+function openChatRoom(el,name,icon,meta){
+  document.querySelectorAll('.room-item').forEach(r=>r.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('chatView').style.display='flex';
+  document.getElementById('stageView').classList.remove('active');
+  document.getElementById('chatTitle').textContent=name;
+  document.getElementById('chatMeta').textContent=meta+' · Auto-translation ON';
+  if(window.innerWidth<=640){toggleSidebar();bnSwitch('chat')}
+  clearInterval(autoCommentTimer);
+  startAutoMessages();
+}
+
+/* ─── STAGE ROOM ─── */
+function openStageRoom(el,name,emoji,meta){
+  document.querySelectorAll('.room-item').forEach(r=>r.classList.remove('active'));
+  el.classList.add('active');
+  currentStageRoom=name;
+  document.getElementById('chatView').style.display='none';
+  document.getElementById('stageView').classList.add('active');
+  document.getElementById('stageTitle').innerHTML=name+' <span class="live-badge">LIVE</span>';
+  document.getElementById('stageMeta').textContent=meta+' · Translation ON';
+  document.getElementById('stageEmoji').textContent=emoji;
+  // Show manage btn only for host
+  document.getElementById('manageStageBtn').style.display=ME.role==='host'?'flex':'none';
+  // Load demo slots
+  stageSlotData=Array(6).fill(null);
+  DEMO_SPEAKERS.forEach((s,i)=>stageSlotData[i]=s);
+  renderStageSlots();
+  // Reset audience comments
+  document.getElementById('audienceScroll').innerHTML='<div class="sys-line" style="padding:.4rem 1rem">Stage started · Translation ON for all listeners</div>';
+  startAutoComments();
+  if(window.innerWidth<=640){toggleSidebar();bnSwitch('stage')}
+  clearInterval(autoMsgTimer);
+  // Simulate "me" in audience
+  addAudienceComment({name:'System',flag:'📢',lang:'',text:'You joined the audience. React and comment below!',trans:'',isSystem:true});
+}
+
+function exitStage(){
+  document.getElementById('stageView').classList.remove('active');
+  document.getElementById('chatView').style.display='flex';
+  document.querySelectorAll('.room-item').forEach(r=>r.classList.remove('active'));
+  document.querySelector('#chatRoomList .room-item').classList.add('active');
+  clearInterval(autoCommentTimer);
+  startAutoMessages();
+  toast('👋','Left Stage','Back to Global Lounge');
+}
+
+/* ─── RENDER STAGE SLOTS ─── */
+function renderStageSlots(){
+  const container=document.getElementById('stageSlots');
+  container.innerHTML='';
+  let filledCount=stageSlotData.filter(s=>s!==null).length;
+  document.getElementById('slotCount').textContent=filledCount+' / 6 speakers';
+  stageSlotData.forEach((slot,i)=>{
+    const div=document.createElement('div');
+    div.className='stage-slot'+(slot?(' filled'+(slot.speaking?' speaking':'')):'');
+    if(slot){
+      const removeBtn=ME.role==='host'?`<button class="host-remove-btn" onclick="removeSpeaker(${i})" title="Remove from stage">✕</button>`:'';
+      div.innerHTML=`
+        ${removeBtn}
+        <div class="slot-avatar">
+          ${slot.flag}
+          <div class="slot-rings"></div>
+        </div>
+        <div class="slot-name">${slot.name}</div>
+        <div class="slot-lang">${LANGS[slot.lang]?.name||slot.lang}</div>
+        <div class="slot-mic ${slot.speaking?'on':'off'}">${slot.speaking?'🎙️':'🔇'}</div>`;
+    } else {
+      const inviteBtn=ME.role==='host'?`<button class="slot-invite-btn" onclick="openInviteModal()">+ Invite</button>`:'';
+      div.innerHTML=`<div class="slot-avatar" style="background:rgba(255,255,255,.03)">➕</div><div class="slot-empty-txt">Empty Slot</div>${inviteBtn}`;
+    }
+    container.appendChild(div);
+  });
+  // Animate speaking rings
+  setTimeout(()=>{
+    document.querySelectorAll('.stage-slot.speaking .slot-rings').forEach(r=>{
+      setInterval(()=>{r.style.animation='none';setTimeout(()=>r.style.animation='',10)},2000);
+    });
+  },100);
+}
+
+function removeSpeaker(idx){
+  const sp=stageSlotData[idx];
+  stageSlotData[idx]=null;
+  renderStageSlots();
+  toast('🎤',sp.name+' removed','Speaker removed from stage');
+  addAudienceComment({name:'System',flag:'📢',lang:'',text:sp.name+' was removed from the stage.',trans:'',isSystem:true});
+}
+
+/* ─── INVITE MODAL ─── */
+function openInviteModal(){
+  const list=document.getElementById('inviteList');
+  list.innerHTML='';
+  AUDIENCE_MEMBERS.forEach((m,i)=>{
+    const onStage=stageSlotData.some(s=>s&&s.name===m.name);
+    const div=document.createElement('div');
+    div.className='invite-item'+(onStage?' on-stage':'');
+    div.id='ii-'+i;
+    div.innerHTML=`
+      <div class="ii-avatar">${m.flag}</div>
+      <div class="ii-info">
+        <div class="ii-name">${m.name}</div>
+        <div class="ii-lang">${LANGS[m.lang]?.name||m.lang}</div>
+      </div>
+      <button class="invite-toggle ${onStage?'remove':''}" onclick="toggleSpeaker(${i})">${onStage?'Remove':'Invite'}</button>`;
+    list.appendChild(div);
+  });
+  openModal('inviteModal');
+}
+
+function toggleSpeaker(i){
+  const m=AUDIENCE_MEMBERS[i];
+  const stageIdx=stageSlotData.findIndex(s=>s&&s.name===m.name);
+  if(stageIdx>=0){
+    stageSlotData[stageIdx]=null;
+    toast('🎤',m.name+' removed','Moved back to audience');
+    addAudienceComment({name:'System',flag:'📢',lang:'',text:m.name+' left the stage.',trans:'',isSystem:true});
+  } else {
+    const emptySlot=stageSlotData.findIndex(s=>s===null);
+    if(emptySlot<0){toast('⚠️','Stage Full','Remove a speaker first');return}
+    stageSlotData[emptySlot]={name:m.name,lang:m.lang,flag:m.flag,speaking:false};
+    toast('🎤',m.name+' invited','Now on stage');
+    addAudienceComment({name:'System',flag:'📢',lang:'',text:m.name+' joined the stage!',trans:'',isSystem:true});
+  }
+  renderStageSlots();
+  // refresh invite modal UI
+  const onStage2=stageSlotData.some(s=>s&&s.name===m.name);
+  const btn=document.querySelector(`#ii-${i} .invite-toggle`);
+  const item=document.getElementById('ii-'+i);
+  if(btn){btn.textContent=onStage2?'Remove':'Invite';btn.className='invite-toggle'+(onStage2?' remove':'')}
+  if(item){item.className='invite-item'+(onStage2?' on-stage':'')}
+}
+
+/* ─── REACTIONS ─── */
+function sendReaction(emoji){
+  const scroll=document.getElementById('audienceScroll');
+  const div=document.createElement('div');
+  div.className='reaction-msg';
+  div.innerHTML=`<span class="reaction-emoji">${emoji}</span><span class="reaction-from">${ME.name}</span>`;
+  scroll.appendChild(div);
+  scroll.scrollTop=scroll.scrollHeight;
+  toast(emoji,'Reaction sent','Everyone can see your reaction');
+}
+
+/* ─── RAISE HAND ─── */
+function raiseHand(){
+  handRaised=!handRaised;
+  const btn=document.getElementById('raiseHandBtn');
+  btn.classList.toggle('raised',handRaised);
+  btn.textContent=handRaised?'✋ Hand Raised':'✋ Raise Hand';
+  if(handRaised){toast('✋','Hand Raised','Host notified — waiting for invitation')}
+  else{toast('✋','Hand Lowered','')}
+}
+
+/* ─── STAGE COMMENT ─── */
+function sendComment(){
+  const inp=document.getElementById('stageInp');
+  const txt=inp.value.trim();if(!txt)return;
+  inp.value='';
+  addAudienceComment({name:ME.name,flag:'👤',lang:ME.lang,text:txt,trans:SAMPLE_TRANSLATIONS[ME.lang==='ko'?'en':'ko']||'[Translation]',isMe:true});
+  toast('💬','Comment sent','Translated to all listeners');
+}
+
+function addAudienceComment({name,flag,lang,text,trans,isMe,isSystem}){
+  const scroll=document.getElementById('audienceScroll');
+  if(isSystem){
+    const d=document.createElement('div');
+    d.className='sys-line';d.style.padding='.3rem 1rem';
+    d.innerHTML='<span style="flex:none">·</span>'+text+'<span style="flex:none">·</span>';
+    scroll.appendChild(d);scroll.scrollTop=scroll.scrollHeight;return;
+  }
+  const now=new Date();
+  const t=now.getHours()+':'+(now.getMinutes()<10?'0':'')+now.getMinutes();
+  const div=document.createElement('div');
+  div.className='aud-comment';
+  div.innerHTML=`
+    <div class="aud-avatar" style="background:${isMe?'rgba(46,255,160,.1)':'rgba(99,210,255,.08)'}">${flag}</div>
+    <div class="aud-body">
+      <div class="aud-head">
+        <span class="aud-name" style="${isMe?'color:var(--green)':''}">${name}</span>
+        ${lang?`<span class="aud-lang-tag">${lang.toUpperCase()}</span>`:''}
+        <span class="aud-time">${t}</span>
+      </div>
+      <div class="aud-text">${text}</div>
+      ${trans?`<div class="aud-trans">🌐 ${trans}</div>`:''}
+    </div>`;
+  scroll.appendChild(div);
+  scroll.scrollTop=scroll.scrollHeight;
+}
+
+/* ─── CHAT MESSAGES ─── */
+function sendChat(){
+  const inp=document.getElementById('chatInp');
+  const txt=inp.value.trim();if(!txt)return;
+  inp.value='';
+  const tKey=ME.lang==='ko'?'en':'ko';
+  addChatMsg({name:ME.name,flag:'👤',lang:ME.lang.toUpperCase(),text:txt,isMe:true,trans:SAMPLE_TRANSLATIONS[tKey]||'[Translation]'});
+  toast('🌐','Message translated','Sent to all in their language');
+}
+
+function addChatMsg({name,flag,lang,text,voice,dur,isMe,trans}){
+  const msgs=document.getElementById('msgs');
+  const now=new Date();
+  const t=now.getHours()+':'+(now.getMinutes()<10?'0':'')+now.getMinutes();
+  const div=document.createElement('div');
+  div.className='msg'+(isMe?' me':'');
+  const langStyle=isMe?'style="background:rgba(46,255,160,.15);color:var(--green)"':'';
+  const nameColor=isMe?'color:var(--green)':'';
+  let bubbleHtml=voice
+    ?`<div class="voice-bub"><button class="play-b" onclick="playV(this)">▶</button>
+       <div class="wave">${'<span></span>'.repeat(12)}</div>
+       <span class="v-dur">${dur}</span></div>`
+    :`<div class="bubble">${text}</div>`;
+  div.innerHTML=`
+    <div class="m-avatar" style="background:${isMe?'rgba(46,255,160,.1)':'rgba(99,210,255,.08)'}">${flag}</div>
+    <div class="m-body">
+      <div class="m-head">
+        <span class="m-name" style="${nameColor}">${name}</span>
+        <span class="m-lang" ${langStyle}>${lang}</span>
+        <span class="m-time">${t}</span>
+      </div>
+      ${bubbleHtml}
+      ${trans?`<div class="trans">🌐 ${trans}</div>`:''}
+    </div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+/* ─── AUTO MESSAGES ─── */
+const AUTO_MSGS=[
+  {name:'Sarah M.',flag:'🇺🇸',lang:'EN',text:'This translation is just unbelievable!',trans:'이 번역은 정말 믿기 어려울 정도예요!'},
+  {name:'Kenji T.',flag:'🇯🇵',lang:'JA',voice:true,dur:'0:07',trans:'"I love talking to people from all around the world!"'},
+  {name:'Wei L.',flag:'🇨🇳',lang:'ZH',text:'大家好！今天天气怎么样？',trans:'"Hi everyone! How\'s the weather today?"'},
+  {name:'Klaus W.',flag:'🇩🇪',lang:'DE',voice:true,dur:'0:11',trans:'"The latency is impressively low. Great engineering!"'},
+  {name:'Maria R.',flag:'🇪🇸',lang:'ES',text:'¡Esto es increíble! Me encanta esta aplicación.',trans:'"This is incredible! I love this app."'},
+];
+let autoMsgIdx=0;
+function startAutoMessages(){
+  clearInterval(autoMsgTimer);
+  autoMsgTimer=setInterval(()=>{
+    const m=AUTO_MSGS[autoMsgIdx%AUTO_MSGS.length];autoMsgIdx++;
+    addChatMsg({...m});
+  },7500);
+}
+
+const AUTO_COMMENTS=[...DEMO_COMMENTS];
+let autoComIdx=0;
+function startAutoComments(){
+  clearInterval(autoCommentTimer);
+  // load initial demo comments
+  setTimeout(()=>{
+    AUTO_COMMENTS.slice(0,3).forEach((c,i)=>setTimeout(()=>addAudienceComment(c),i*1200));
+  },1500);
+  autoCommentTimer=setInterval(()=>{
+    const c=AUTO_COMMENTS[autoComIdx%AUTO_COMMENTS.length];autoComIdx++;
+    addAudienceComment(c);
+    // random reaction
+    if(Math.random()>.5){
+      const reactions=['👏','🔥','❤️','👍'];
+      const em=reactions[Math.floor(Math.random()*reactions.length)];
+      setTimeout(()=>{
+        const scroll=document.getElementById('audienceScroll');
+        const div=document.createElement('div');div.className='reaction-msg';
+        div.innerHTML=`<span class="reaction-emoji">${em}</span><span class="reaction-from">${c.name}</span>`;
+        scroll.appendChild(div);scroll.scrollTop=scroll.scrollHeight;
+      },800);
+    }
+  },5500);
+}
+
+/* ─── ROOM REQUEST ─── */
+function submitRoomRequest(){
+  const name=document.getElementById('rr-name').value.trim()||'My Voice Room';
+  const lang=document.getElementById('rr-lang').value;
+  const desc=document.getElementById('rr-desc').value.trim()||'A great discussion';
+  pendingRequests.push({name:ME.name,lang,room:name,desc});
+  closeModal('reqRoomModal');
+  toast('📨','Request Sent','Waiting for host approval');
+  if(ME.role==='host'){setTimeout(()=>addApprovedRoom({name,lang,desc}),500)}
+}
+
+/* ─── HOST APPROVAL ─── */
+function openApproval(){
+  const list=document.getElementById('approvalList');
+  if(pendingRequests.length===0){
+    list.innerHTML='<div style="text-align:center;color:var(--muted);font-size:.85rem;padding:1rem">No pending requests</div>';
+  } else {
+    list.innerHTML='';
+    pendingRequests.forEach((req,i)=>{
+      const d=document.createElement('div');
+      d.className='approval-item';d.id='apr-'+i;
+      const langInfo=LANGS[req.lang]||{flag:'🌐'};
+      d.innerHTML=`
+        <div class="approval-avatar">${langInfo.flag}</div>
+        <div class="approval-info">
+          <div class="approval-name">${req.name} → "${req.room}"</div>
+          <div class="approval-sub">${req.desc}</div>
+        </div>
+        <button class="approve-btn" onclick="approveRoom(${i})">✓ Approve</button>
+        <button class="deny-btn" onclick="denyRoom(${i})">✕</button>`;
+      list.appendChild(d);
+    });
+  }
+  openModal('approvalModal');
+}
+
+function approveRoom(i){
+  const req=pendingRequests[i];
+  addApprovedRoom(req);
+  pendingRequests.splice(i,1);
+  document.getElementById('apr-'+i)?.remove();
+  toast('✅','Room Approved','"'+req.room+'" is now live');
+  if(pendingRequests.length===0)closeModal('approvalModal');
+}
+
+function denyRoom(i){
+  pendingRequests.splice(i,1);
+  document.getElementById('apr-'+i)?.remove();
+  toast('❌','Request Denied','Room request declined');
+}
+
+function addApprovedRoom({name,lang,desc}){
+  const langInfo=LANGS[lang]||{flag:'🌐',name:lang};
+  const roomList=document.getElementById('stageRoomList');
+  const div=document.createElement('div');
+  div.className='room-item';
+  div.onclick=function(){openStageRoom(this,name,langInfo.flag,langInfo.name+' · NEW')};
+  div.innerHTML=`
+    <div class="room-icon" style="background:rgba(46,255,160,.1)">${langInfo.flag}</div>
+    <div class="room-meta">
+      <div class="room-name">${name}</div>
+      <div class="room-sub">Just opened<div class="stage-tag">LIVE STAGE</div></div>
+    </div>
+    <div class="room-badge" style="background:var(--red)">●</div>`;
+  roomList.appendChild(div);
+  // Auto-open the new stage if host
+  if(ME.role==='host'){
+    setTimeout(()=>openStageRoom(div,name,langInfo.flag,langInfo.name+' · 0 listening'),300);
+  }
+}
+
+/* ─── MOBILE BOTTOM NAV ─── */
+function bnSwitch(tab){
+  document.querySelectorAll('.bn-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('bn-'+tab)?.classList.add('active');
+  if(tab==='chat'&&currentStageRoom){
+    // stay in stage if open
+  }
+}
+
+/* ─── CLICK OUTSIDE SIDEBAR TO CLOSE ─── */
+document.getElementById('main').addEventListener('click',()=>{
+  if(sidebarOpen&&window.innerWidth<=640)toggleSidebar();
+});
+
+
+/* ══════════════════════════════════════════
+   AUTH LOGIC
+══════════════════════════════════════════ */
+let selectedAvatar='👤';
+let currentUser=null;
+
+function switchAuthTab(tab){
+  document.getElementById('tabSignIn').classList.toggle('active',tab==='signin');
+  document.getElementById('tabSignUp').classList.toggle('active',tab==='signup');
+  document.getElementById('sectionSignin').classList.toggle('active',tab==='signin');
+  document.getElementById('sectionSignup').classList.toggle('active',tab==='signup');
+  document.getElementById('siError').classList.remove('show');
+  document.getElementById('suError').classList.remove('show');
+}
+
+function togglePw(id,btn){
+  const inp=document.getElementById(id);
+  if(inp.type==='password'){inp.type='text';btn.textContent='🙈'}
+  else{inp.type='password';btn.textContent='👁'}
+}
+
+function selectAvatar(el,emoji){
+  document.querySelectorAll('.auth-avatar-opt').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedAvatar=emoji;
+}
+
+function checkStrength(pw){
+  const bar=document.getElementById('strengthBar');
+  const lbl=document.getElementById('strengthLabel');
+  let score=0;
+  if(pw.length>=8)score++;
+  if(/[A-Z]/.test(pw))score++;
+  if(/[0-9]/.test(pw))score++;
+  if(/[^A-Za-z0-9]/.test(pw))score++;
+  const configs=[
+    {w:'0%',c:'var(--red)',t:''},
+    {w:'25%',c:'var(--red)',t:'Weak'},
+    {w:'50%',c:'var(--amber)',t:'Fair'},
+    {w:'75%',c:'var(--accent)',t:'Good'},
+    {w:'100%',c:'var(--green)',t:'Strong 💪'},
+  ];
+  const cfg=configs[score];
+  bar.style.width=cfg.w;bar.style.background=cfg.c;
+  lbl.textContent=cfg.t;lbl.style.color=cfg.c;
+}
+
+function setLoading(btnId,loading){
+  const btn=document.getElementById(btnId);
+  if(loading){btn.disabled=true;btn.innerHTML='<span class="auth-spinner"></span>Loading…'}
+  else{btn.disabled=false;btn.textContent=btnId==='siBtn'?'Sign In':'Create Account →'}
+}
+
+function showAuthError(id,msg){
+  const el=document.getElementById(id);
+  el.textContent=msg;el.classList.add('show');
+}
+
+function handleSignIn(){
+  const email=document.getElementById('si-email').value.trim();
+  const pass=document.getElementById('si-pass').value;
+  document.getElementById('siError').classList.remove('show');
+  if(!email||!pass){showAuthError('siError','Please enter your email and password.');return}
+  if(!email.includes('@')){showAuthError('siError','Please enter a valid email address.');return}
+  setLoading('siBtn',true);
+  // Simulate auth check (replace with real backend)
+  setTimeout(()=>{
+    setLoading('siBtn',false);
+    const stored=localStorage.getItem('hifive_user');
+    if(stored){
+      const u=JSON.parse(stored);
+      if(u.email===email){
+        completeAuth(u);return;
+      }
+    }
+    // Demo: any valid format works
+    if(pass.length>=6){
+      const u={name:email.split('@')[0],email,lang:'ko',role:'member',avatar:'👤'};
+      completeAuth(u);
+    } else {
+      showAuthError('siError','Incorrect email or password. Try again.');
+    }
+  },900);
+}
+
+function handleSignUp(){
+  const name=document.getElementById('su-name').value.trim();
+  const email=document.getElementById('su-email').value.trim();
+  const pass=document.getElementById('su-pass').value;
+  const lang=document.getElementById('su-lang').value;
+  const role=document.getElementById('su-role').value;
+  document.getElementById('suError').classList.remove('show');
+  if(!name){showAuthError('suError','Please enter your display name.');return}
+  if(!email||!email.includes('@')){showAuthError('suError','Please enter a valid email address.');return}
+  if(pass.length<8){showAuthError('suError','Password must be at least 8 characters.');return}
+  setLoading('suBtn',true);
+  setTimeout(()=>{
+    setLoading('suBtn',false);
+    const u={name,email,lang,role,avatar:selectedAvatar};
+    localStorage.setItem('hifive_user',JSON.stringify(u));
+    completeAuth(u);
+  },1100);
+}
+
+function socialAuth(provider){
+  setLoading('siBtn',true);
+  setTimeout(()=>{
+    setLoading('siBtn',false);
+    const u={name:provider+' User',email:'user@'+provider.toLowerCase()+'.com',lang:'ko',role:'member',avatar:'👤'};
+    completeAuth(u);
+  },800);
+}
+
+function completeAuth(u){
+  currentUser=u;
+  // Hide auth screen
+  document.getElementById('authScreen').classList.add('hidden');
+  // Set up app with user data
+  ME={name:u.name,lang:u.lang||'ko',role:u.role||'member'};
+  document.getElementById('myMsgName').textContent=u.name;
+  document.getElementById('myMsgLang').textContent=(u.lang||'ko').toUpperCase();
+  document.getElementById('myLangTop').value=u.lang||'ko';
+  // Update profile badge
+  document.getElementById('profileBadge').textContent=u.avatar||u.name.charAt(0).toUpperCase();
+  // Account modal data
+  document.getElementById('acctAvatar').textContent=u.avatar||'👤';
+  document.getElementById('acctName').textContent=u.name;
+  document.getElementById('acctEmail').textContent=u.email;
+  document.getElementById('acctRole').textContent=u.role==='host'?'👑 Host':'👤 Member';
+  if(u.role==='host'){
+    document.getElementById('approvalBtn').style.display='flex';
+    setTimeout(()=>{
+      pendingRequests.push({name:'Alex Kim',lang:'ko',room:'K-drama Discussion',desc:'Discuss popular Korean dramas and culture'});
+      toast('👑','New Room Request','Alex Kim wants to create a stage room');
+    },4000);
+  }
+  toast('🎉','Welcome, '+u.name+'!','Auto-translating for all participants');
+  startAutoMessages();
+}
+
+function handleSignOut(){
+  closeModal('acctModal');
+  currentUser=null;
+  ME={name:'You',lang:'ko',role:'member'};
+  clearInterval(autoMsgTimer);
+  clearInterval(autoCommentTimer);
+  // Reset auth form
+  document.getElementById('si-email').value='';
+  document.getElementById('si-pass').value='';
+  document.getElementById('siError').classList.remove('show');
+  switchAuthTab('signin');
+  document.getElementById('authScreen').classList.remove('hidden');
+  toast('👋','Signed out','See you next time!');
+}
+
+/* ── PWA Manifest (inline via Blob) ── */
+function registerPWA(){
+  const manifest={
+    "name":"HiFiVe",
+    "short_name":"HiFiVe",
+    "description":"Real-time multilingual voice chat",
+    "start_url":"/",
+    "display":"standalone",
+    "orientation":"portrait",
+    "background_color":"#07090f",
+    "theme_color":"#07090f",
+    "categories":["social","communication"],
+    "icons":[
+      {"src":"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%2307090f'/%3E%3Ctext y='130' x='20' font-size='130' font-family='sans-serif'%3E🎙️%3C/text%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"},
+      {"src":"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%2307090f'/%3E%3Ctext y='360' x='50' font-size='360' font-family='sans-serif'%3E🎙️%3C/text%3E%3C/svg%3E","sizes":"512x512","type":"image/svg+xml","purpose":"any maskable"}
+    ]
+  };
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  document.getElementById('pwa-manifest').href=url;
+  // Register service worker if supported
+  if('serviceWorker' in navigator){
+    const swCode=`
+const CACHE='hifive-v1';
+const ASSETS=['/','/index.html'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).catch(()=>{})));
+self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))));
+    `;
+    const swBlob=new Blob([swCode],{type:'application/javascript'});
+    const swUrl=URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swUrl).catch(()=>{});
+  }
+}
+window.addEventListener('load',()=>{
+  registerPWA();
+  stageSlotData=Array(6).fill(null);
+  DEMO_SPEAKERS.forEach((s,i)=>stageSlotData[i]=s);
+  // Auto sign-in if returning user
+  const stored=localStorage.getItem('hifive_user');
+  if(stored){
+    try{const u=JSON.parse(stored);completeAuth(u);}catch(e){}
+  }
+});
+
+</script>
+</body>
+</html>
